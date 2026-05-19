@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Gestor de Gastos - Dashboard interactivo para seguimiento de gastos personales con gráficos y reportes." />
+    <title>@ViewData["Title"] - Gestor de Gastos</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-title">GastosApp</span>
+                    <span class="logo-subtitle">Dashboard</span>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a asp-controller="Home" asp-action="Index" class="nav-link-sidebar @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")" id="nav-dashboard">
+                <i class="fas fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </a>
+            <a asp-controller="Gastos" asp-action="Index" class="nav-link-sidebar @(ViewContext.RouteData.Values["controller"]?.ToString() == "Gastos" && ViewContext.RouteData.Values["action"]?.ToString() != "Create" ? "active" : "")" id="nav-gastos">
+                <i class="fas fa-list-ul"></i>
+                <span>Mis Gastos</span>
+            </a>
+            <a asp-controller="Gastos" asp-action="Create" class="nav-link-sidebar @(ViewContext.RouteData.Values["action"]?.ToString() == "Create" && ViewContext.RouteData.Values["controller"]?.ToString() == "Gastos" ? "active" : "")" id="nav-nuevo">
+                <i class="fas fa-plus-circle"></i>
+                <span>Nuevo Gasto</span>
+            </a>
+            <div class="nav-divider"></div>
+            <a asp-controller="Tareas" asp-action="Index" class="nav-link-sidebar @(ViewContext.RouteData.Values["controller"]?.ToString() == "Tareas" ? "active" : "")" id="nav-tareas">
+                <i class="fas fa-tasks"></i>
+                <span>Tareas</span>
+            </a>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="nav-divider"></div>
+                <a asp-controller="Admin" asp-action="Index" class="nav-link-sidebar @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")" id="nav-admin">
+                    <i class="fas fa-shield-halved"></i>
+                    <span>Administración</span>
+                </a>
+            }
+        </nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-text">
+                <i class="fas fa-user-circle"></i>
+                <span>@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "© 2026 GastosApp")</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="top-bar-title">
+                <h1 id="page-title">@ViewData["Title"]</h1>
+            </div>
+            <div class="top-bar-actions">
+                <a asp-controller="Gastos" asp-action="Create" class="btn-add-expense" id="btn-add-top">
+                    <i class="fas fa-plus"></i>
+                    <span>Nuevo Gasto</span>
+                </a>
+
+                <!-- User Dropdown -->
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="user-dropdown-wrapper" id="user-dropdown-wrapper">
+                        <button class="user-dropdown-toggle" id="userDropdownToggle" onclick="toggleUserDropdown()">
+                            <div class="user-avatar-small">
+                                @(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "U")
+                            </div>
+                            <i class="fas fa-chevron-down user-dropdown-arrow"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="userDropdownMenu">
+                            <div class="user-dropdown-header">
+                                <div class="user-avatar-small">
+                                    @(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                </div>
+                                <div>
+                                    <div class="user-dropdown-name">@User.Identity.Name</div>
+                                    <div class="user-dropdown-role">
+                                        @(User.IsInRole("Admin") ? "Administrador" : "Usuario")
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="user-dropdown-divider"></div>
+                            <form asp-action="Logout" asp-controller="Account" method="post" id="logout-form">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="user-dropdown-item user-dropdown-logout" id="btn-logout">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    Cerrar Sesión
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="main-content">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert-toast" id="successToast">
+                    <i class="fas fa-check-circle"></i>
+                    <span>@TempData["SuccessMessage"]</span>
+                    <button class="alert-close" onclick="this.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+        function toggleUserDropdown() {
+            document.getElementById('userDropdownMenu').classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('user-dropdown-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById('userDropdownMenu')?.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

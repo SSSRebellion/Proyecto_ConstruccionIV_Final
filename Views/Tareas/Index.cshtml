@@ -1,0 +1,43 @@
+@model IEnumerable<WebAppTareas.Entidades.Tarea>
+
+@{
+    ViewData["Title"] = "Tareas";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Tareas</h1>
+    <a asp-action="Create" class="btn btn-primary">Nueva tarea</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Aun no hay tareas creadas.
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Titulo</th>
+                <th>Descripcion</th>
+                <th>Orden</th>
+                <th>Fecha creacion</th>
+                <th>Pasos</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Titulo</td>
+                    <td>@item.Descripcion</td>
+                    <td>@item.Orden</td>
+                    <td>@item.FechaCreacion.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@item.Pasos.Count</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,65 @@
+@model WebAppTareas.Entidades.Gasto
+@{
+    ViewData["Title"] = "Editar Gasto";
+}
+
+<div class="form-card">
+    <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:2.5rem;margin-bottom:8px;">✏️</div>
+        <h2 style="font-size:1.25rem;font-weight:700;margin:0;">Editar Gasto</h2>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-top:4px;">Modifica los campos que necesites</p>
+    </div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="FechaCreacion" />
+
+        <div class="form-group">
+            <label asp-for="Descripcion" class="form-label-custom">Descripción *</label>
+            <input asp-for="Descripcion" class="form-control-custom" id="edit-descripcion" />
+            <span asp-validation-for="Descripcion" class="validation-error"></span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-group">
+                <label asp-for="Monto" class="form-label-custom">Monto ($) *</label>
+                <input asp-for="Monto" type="number" step="0.01" min="0.01" class="form-control-custom" id="edit-monto" />
+                <span asp-validation-for="Monto" class="validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Fecha" class="form-label-custom">Fecha *</label>
+                <input asp-for="Fecha" type="date" class="form-control-custom" id="edit-fecha" />
+                <span asp-validation-for="Fecha" class="validation-error"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="CategoriaId" class="form-label-custom">Categoría *</label>
+            <select asp-for="CategoriaId" asp-items="@(ViewBag.Categorias as SelectList)"
+                    class="form-control-custom" id="edit-categoria">
+                <option value="">— Selecciona una categoría —</option>
+            </select>
+            <span asp-validation-for="CategoriaId" class="validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Notas" class="form-label-custom">Notas (Opcional)</label>
+            <textarea asp-for="Notas" class="form-control-custom" rows="3" id="edit-notas"></textarea>
+            <span asp-validation-for="Notas" class="validation-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-save"></i> Guardar Cambios
+            </button>
+            <a asp-action="Index" class="btn-cancel">
+                <i class="fas fa-times"></i> Cancelar
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "Acceso Denegado";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acceso Denegado - GastosApp</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-wrapper">
+        <div class="auth-bg-orb auth-bg-orb-1"></div>
+        <div class="auth-bg-orb auth-bg-orb-2"></div>
+
+        <div class="auth-card" style="text-align: center;" id="access-denied-card">
+            <div class="access-denied-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <h2 class="auth-heading">Acceso Denegado</h2>
+            <p class="auth-subheading">No tienes permisos suficientes para acceder a esta sección. Contacta al administrador si crees que es un error.</p>
+
+            <a asp-controller="Home" asp-action="Index" class="auth-btn-primary" style="margin-top: 24px;" id="btn-go-home">
+                <i class="fas fa-home"></i>
+                Volver al Dashboard
+            </a>
+        </div>
+    </div>
+</body>
+</html>

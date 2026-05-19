@@ -1,0 +1,202 @@
+@model WebAppTareas.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="get" asp-controller="Home" asp-action="Index" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <select name="mes" class="filter-select" id="filter-mes">
+            @for (int m = 1; m <= 12; m++)
+            {
+                <option value="@m" selected="@(Model.MesActual == m)">
+                    @System.Globalization.CultureInfo.GetCultureInfo("es-ES").DateTimeFormat.GetMonthName(m)
+                </option>
+            }
+        </select>
+        <select name="anio" class="filter-select" id="filter-anio">
+            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+            {
+                <option value="@y" selected="@(Model.AnioActual == y)">@y</option>
+            }
+        </select>
+        <button type="submit" class="btn-add-expense" style="padding:10px 18px;">
+            <i class="fas fa-filter"></i> <span>Filtrar</span>
+        </button>
+    </form>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Total del Mes</span>
+            <div class="kpi-icon"><i class="fas fa-calendar"></i></div>
+        </div>
+        <div class="kpi-value" id="kpi-mes">$@Model.TotalGastosMes.ToString("N2")</div>
+        <div class="kpi-sub">@Model.NombreMes @Model.AnioActual</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Total Anual</span>
+            <div class="kpi-icon"><i class="fas fa-chart-line"></i></div>
+        </div>
+        <div class="kpi-value" id="kpi-anio">$@Model.TotalGastosAnio.ToString("N2")</div>
+        <div class="kpi-sub">Año @Model.AnioActual</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Promedio Diario</span>
+            <div class="kpi-icon"><i class="fas fa-calculator"></i></div>
+        </div>
+        <div class="kpi-value" id="kpi-prom">$@Model.PromedioDiario.ToString("N2")</div>
+        <div class="kpi-sub">@Model.TotalTransacciones transacciones</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Categoría Top</span>
+            <div class="kpi-icon"><i class="fas fa-trophy"></i></div>
+        </div>
+        <div class="kpi-value" style="font-size:1.25rem;">@Model.CategoriaTopIcono @Model.CategoriaTop</div>
+        <div class="kpi-sub">$@Model.CategoriaTopMonto.ToString("N2")</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="charts-grid">
+    <!-- Donut Chart -->
+    <div class="glass-card">
+        <div class="card-header-custom">
+            <div>
+                <div class="card-title-custom">Distribución por Categoría</div>
+                <div class="card-subtitle">@Model.NombreMes @Model.AnioActual</div>
+            </div>
+        </div>
+        @if (Model.GastosPorCategoria.Any())
+        {
+            <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+                <div class="chart-container" style="flex:1;min-width:200px;max-width:280px;">
+                    <canvas id="donutChart"></canvas>
+                </div>
+                <ul class="category-list" style="flex:1;min-width:200px;">
+                    @foreach (var cat in Model.GastosPorCategoria)
+                    {
+                        <li>
+                            <div class="cat-info">
+                                <span class="cat-dot" style="background:@cat.Color;"></span>
+                                <span class="cat-name">@cat.Icono @cat.Nombre</span>
+                            </div>
+                            <div>
+                                <span class="cat-amount">$@cat.Total.ToString("N2")</span>
+                                <span class="cat-pct">(@cat.Porcentaje%)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">📊</div>
+                <div class="empty-state-text">No hay gastos registrados para este periodo</div>
+            </div>
+        }
+    </div>
+
+    <!-- Bar Chart (Last 7 days) -->
+    <div class="glass-card">
+        <div class="card-header-custom">
+            <div>
+                <div class="card-title-custom">Últimos 7 Días</div>
+                <div class="card-subtitle">Gasto diario</div>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Line Chart (Monthly trend) -->
+    <div class="glass-card chart-full">
+        <div class="card-header-custom">
+            <div>
+                <div class="card-title-custom">Tendencia Mensual</div>
+                <div class="card-subtitle">Últimos 12 meses</div>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="lineChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Expenses Table -->
+<div class="data-table-wrapper" style="animation:fadeUp 0.5s ease 0.4s forwards;opacity:0;">
+    <div class="data-table-header">
+        <div class="card-title-custom">Últimos Gastos</div>
+        <a asp-controller="Gastos" asp-action="Index" class="action-btn action-btn-view">
+            Ver todos <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    @if (Model.UltimosGastos.Any())
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Fecha</th>
+                    <th style="text-align:right;">Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in Model.UltimosGastos)
+                {
+                    <tr>
+                        <td style="color:var(--text-primary);font-weight:500;">@g.Descripcion</td>
+                        <td>
+                            <span class="category-badge">
+                                @g.Categoria?.Icono @g.Categoria?.Nombre
+                            </span>
+                        </td>
+                        <td>@g.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td class="amount-cell" style="text-align:right;">$@g.Monto.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">💰</div>
+            <div class="empty-state-title">Sin gastos registrados</div>
+            <div class="empty-state-text">Comienza agregando tu primer gasto</div>
+            <a asp-controller="Gastos" asp-action="Create" class="btn-add-expense">
+                <i class="fas fa-plus"></i> Nuevo Gasto
+            </a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Chart data from server
+    var donutData = {
+        labels: [@Html.Raw(string.Join(",", Model.GastosPorCategoria.Select(c => $"\"{c.Icono} {c.Nombre}\"")))],
+        values: [@Html.Raw(string.Join(",", Model.GastosPorCategoria.Select(c => c.Total.ToString(System.Globalization.CultureInfo.InvariantCulture))))],
+        colors: [@Html.Raw(string.Join(",", Model.GastosPorCategoria.Select(c => $"\"{c.Color}\"")))]
+    };
+
+    var barData = {
+        labels: [@Html.Raw(string.Join(",", Model.GastosUltimos7Dias.Select(d => $"\"{d.Dia} {d.FechaCorta}\"")))],
+        values: [@Html.Raw(string.Join(",", Model.GastosUltimos7Dias.Select(d => d.Total.ToString(System.Globalization.CultureInfo.InvariantCulture))))]
+    };
+
+    var lineData = {
+        labels: [@Html.Raw(string.Join(",", Model.GastosUltimosMeses.Select(m => $"\"{m.Mes}\"")))],
+        values: [@Html.Raw(string.Join(",", Model.GastosUltimosMeses.Select(m => m.Total.ToString(System.Globalization.CultureInfo.InvariantCulture))))]
+    };
+</script>
+}

@@ -1,0 +1,128 @@
+@model WebAppTareas.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Crear Cuenta";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Crear cuenta en GastosApp - Gestor de gastos personales." />
+    <title>Crear Cuenta - GastosApp</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-wrapper">
+        <!-- Decorative background elements -->
+        <div class="auth-bg-orb auth-bg-orb-1"></div>
+        <div class="auth-bg-orb auth-bg-orb-2"></div>
+        <div class="auth-bg-orb auth-bg-orb-3"></div>
+
+        <div class="auth-card" id="register-card">
+            <!-- Logo -->
+            <div class="auth-logo">
+                <div class="auth-logo-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <h1 class="auth-logo-title">GastosApp</h1>
+                <p class="auth-logo-subtitle">Gestiona tus finanzas personales</p>
+            </div>
+
+            <h2 class="auth-heading">Crear tu cuenta</h2>
+            <p class="auth-subheading">Comienza a controlar tus gastos hoy</p>
+
+            <!-- Validation errors -->
+            <div asp-validation-summary="All" class="auth-error-box" id="register-errors"></div>
+
+            <form method="post" asp-action="Register" asp-controller="Account" id="register-form">
+                <div class="auth-field">
+                    <label asp-for="NombreCompleto" class="auth-label">
+                        <i class="fas fa-user"></i> Nombre Completo
+                    </label>
+                    <input asp-for="NombreCompleto" class="auth-input" placeholder="Tu nombre completo"
+                           autocomplete="name" id="register-name" />
+                    <span asp-validation-for="NombreCompleto" class="auth-field-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="Email" class="auth-label">
+                        <i class="fas fa-envelope"></i> Correo Electrónico
+                    </label>
+                    <input asp-for="Email" class="auth-input" placeholder="ejemplo@correo.com"
+                           autocomplete="email" id="register-email" />
+                    <span asp-validation-for="Email" class="auth-field-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="Password" class="auth-label">
+                        <i class="fas fa-lock"></i> Contraseña
+                    </label>
+                    <div class="auth-password-wrapper">
+                        <input asp-for="Password" class="auth-input" placeholder="Mínimo 6 caracteres"
+                               autocomplete="new-password" id="register-password" />
+                        <button type="button" class="auth-toggle-pass" onclick="togglePassword('register-password', this)"
+                                aria-label="Mostrar contraseña" id="toggle-register-password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="auth-field-error"></span>
+                </div>
+
+                <div class="auth-field">
+                    <label asp-for="ConfirmarPassword" class="auth-label">
+                        <i class="fas fa-lock"></i> Confirmar Contraseña
+                    </label>
+                    <div class="auth-password-wrapper">
+                        <input asp-for="ConfirmarPassword" class="auth-input" placeholder="Repite tu contraseña"
+                               autocomplete="new-password" id="register-confirm" />
+                        <button type="button" class="auth-toggle-pass" onclick="togglePassword('register-confirm', this)"
+                                aria-label="Mostrar contraseña" id="toggle-register-confirm">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmarPassword" class="auth-field-error"></span>
+                </div>
+
+                <button type="submit" class="auth-btn-primary" id="register-submit">
+                    <i class="fas fa-user-plus"></i>
+                    Crear Cuenta
+                </button>
+            </form>
+
+            <div class="auth-divider">
+                <span>¿Ya tienes cuenta?</span>
+            </div>
+
+            <a asp-action="Login" asp-controller="Account" class="auth-btn-secondary" id="goto-login">
+                <i class="fas fa-sign-in-alt"></i>
+                Iniciar Sesión
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+@model WebAppTareas.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Panel de Administración";
+}
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Total Usuarios</span>
+            <div class="kpi-icon"><i class="fas fa-users"></i></div>
+        </div>
+        <div class="kpi-value">@Model.TotalUsuarios</div>
+        <div class="kpi-sub">Usuarios registrados</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Administradores</span>
+            <div class="kpi-icon"><i class="fas fa-user-shield"></i></div>
+        </div>
+        <div class="kpi-value">@Model.TotalAdmins</div>
+        <div class="kpi-sub">Con privilegios admin</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Gastos Sistema</span>
+            <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
+        </div>
+        <div class="kpi-value">@Model.TotalGastosSistema</div>
+        <div class="kpi-sub">Total de registros</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-header">
+            <span class="kpi-label">Tareas Sistema</span>
+            <div class="kpi-icon"><i class="fas fa-tasks"></i></div>
+        </div>
+        <div class="kpi-value">@Model.TotalTareasSistema</div>
+        <div class="kpi-sub">Total de tareas</div>
+    </div>
+</div>
+
+<!-- Success / Error Messages -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert-toast" id="admin-success-toast">
+        <i class="fas fa-check-circle"></i>
+        <span>@TempData["SuccessMessage"]</span>
+        <button class="alert-close" onclick="this.parentElement.remove()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert-toast" style="background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.3); color: var(--danger);" id="admin-error-toast">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>@TempData["ErrorMessage"]</span>
+        <button class="alert-close" style="color: var(--danger);" onclick="this.parentElement.remove()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+}
+
+<!-- Users Table -->
+<div class="data-table-wrapper">
+    <div class="data-table-header">
+        <div>
+            <h2 class="card-title-custom" id="admin-table-title">
+                <i class="fas fa-users-cog"></i> Gestión de Usuarios
+            </h2>
+            <p class="card-subtitle">Administra los roles y permisos del sistema</p>
+        </div>
+        <div class="filter-badge">
+            <i class="fas fa-user-check"></i>
+            @Model.TotalUsuarios usuarios
+        </div>
+    </div>
+
+    @if (Model.Usuarios.Any())
+    {
+        <table class="data-table" id="admin-users-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Registro</th>
+                    <th>Gastos</th>
+                    <th>Tareas</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Usuarios)
+                {
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="admin-avatar @(user.Rol == "Admin" ? "admin-avatar-admin" : "")">
+                                    @user.NombreCompleto[0]
+                                </div>
+                                <span style="font-weight: 600; color: var(--text-primary);">@user.NombreCompleto</span>
+                            </div>
+                        </td>
+                        <td>@user.Email</td>
+                        <td>
+                            @if (user.Rol == "Admin")
+                            {
+                                <span class="role-badge role-badge-admin">
+                                    <i class="fas fa-shield-halved"></i> Admin
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="role-badge role-badge-user">
+                                    <i class="fas fa-user"></i> Usuario
+                                </span>
+                            }
+                        </td>
+                        <td>@user.FechaRegistro.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <span class="amount-cell">@user.TotalGastos</span>
+                        </td>
+                        <td>
+                            <span class="amount-cell">@user.TotalTareas</span>
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 4px;">
+                                <form asp-action="ToggleRole" asp-controller="Admin" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button type="submit" class="action-btn action-btn-edit"
+                                            title="@(user.Rol == "Admin" ? "Degradar a Usuario" : "Promover a Admin")">
+                                        <i class="fas @(user.Rol == "Admin" ? "fa-arrow-down" : "fa-arrow-up")"></i>
+                                    </button>
+                                </form>
+                                <button type="button" class="action-btn action-btn-delete"
+                                        onclick="showDeleteUserModal('@user.Id', '@user.NombreCompleto')"
+                                        title="Eliminar usuario">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">👥</div>
+            <h3 class="empty-state-title">No hay usuarios registrados</h3>
+            <p class="empty-state-text">Los usuarios aparecerán aquí al registrarse.</p>
+        </div>
+    }
+</div>
+
+<!-- Delete User Modal -->
+<div class="modal-overlay" id="deleteUserModal">
+    <div class="modal-box">
+        <div style="font-size: 2.5rem; margin-bottom: 16px; color: var(--danger);">
+            <i class="fas fa-user-times"></i>
+        </div>
+        <h3>¿Eliminar usuario?</h3>
+        <p>Se eliminarán todos los gastos y tareas de <strong id="deleteUserName"></strong>. Esta acción es irreversible.</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeDeleteUserModal()" id="cancel-delete-user">Cancelar</button>
+            <form id="deleteUserForm" asp-action="DeleteUser" asp-controller="Admin" method="post" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" id="deleteUserId" />
+                <button type="submit" class="btn-danger" id="confirm-delete-user">
+                    <i class="fas fa-trash-alt"></i> Eliminar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showDeleteUserModal(userId, userName) {
+            document.getElementById('deleteUserId').value = userId;
+            document.getElementById('deleteUserName').textContent = userName;
+            document.getElementById('deleteUserModal').classList.add('show');
+        }
+
+        function closeDeleteUserModal() {
+            document.getElementById('deleteUserModal').classList.remove('show');
+        }
+
+        document.getElementById('deleteUserModal').addEventListener('click', function (e) {
+            if (e.target === this) closeDeleteUserModal();
+        });
+    </script>
+}

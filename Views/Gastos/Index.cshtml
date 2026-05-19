@@ -1,0 +1,182 @@
+@model WebAppTareas.Models.GastoFilterViewModel
+@{
+    ViewData["Title"] = "Mis Gastos";
+}
+
+<!-- Search & Filters -->
+<form method="get" asp-controller="Gastos" asp-action="Index">
+    <div class="search-bar">
+        <div class="search-input-wrapper">
+            <i class="fas fa-search"></i>
+            <input type="text" name="buscarTexto" value="@Model.BuscarTexto"
+                   class="search-input" placeholder="Buscar por descripción o notas..." id="search-gastos" />
+        </div>
+        <select name="categoriaId" class="filter-select" id="filter-cat">
+            <option value="">Todas las categorías</option>
+            @foreach (var cat in Model.Categorias)
+            {
+                <option value="@cat.Id" selected="@(Model.CategoriaId == cat.Id)">@cat.Icono @cat.Nombre</option>
+            }
+        </select>
+        <input type="date" name="fechaDesde" value="@Model.FechaDesde?.ToString("yyyy-MM-dd")"
+               class="filter-input" placeholder="Desde" id="filter-desde" />
+        <input type="date" name="fechaHasta" value="@Model.FechaHasta?.ToString("yyyy-MM-dd")"
+               class="filter-input" placeholder="Hasta" id="filter-hasta" />
+        <select name="ordenarPor" class="filter-select" id="filter-orden">
+            <option value="fecha_desc" selected="@(Model.OrdenarPor == null || Model.OrdenarPor == "fecha_desc")">Más recientes</option>
+            <option value="fecha_asc" selected="@(Model.OrdenarPor == "fecha_asc")">Más antiguos</option>
+            <option value="monto_desc" selected="@(Model.OrdenarPor == "monto_desc")">Mayor monto</option>
+            <option value="monto_asc" selected="@(Model.OrdenarPor == "monto_asc")">Menor monto</option>
+            <option value="categoria" selected="@(Model.OrdenarPor == "categoria")">Categoría</option>
+        </select>
+        <button type="submit" class="btn-add-expense" style="padding:10px 18px;">
+            <i class="fas fa-filter"></i> <span>Filtrar</span>
+        </button>
+    </div>
+</form>
+
+@if (Model.TotalRegistros > 0)
+{
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <span class="filter-badge">
+            <i class="fas fa-receipt"></i> @Model.TotalRegistros resultado(s)
+        </span>
+    </div>
+}
+
+<!-- Data Table -->
+<div class="data-table-wrapper">
+    @if (Model.Gastos.Any())
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Fecha</th>
+                    <th style="text-align:right;">Monto</th>
+                    <th style="text-align:center;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in Model.Gastos)
+                {
+                    <tr>
+                        <td>
+                            <div style="color:var(--text-primary);font-weight:500;">@g.Descripcion</div>
+                            @if (!string.IsNullOrEmpty(g.Notas))
+                            {
+                                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">@g.Notas</div>
+                            }
+                        </td>
+                        <td>
+                            <span class="category-badge" style="border-left:3px solid @(g.Categoria?.Color ?? "#64748b");">
+                                @g.Categoria?.Icono @g.Categoria?.Nombre
+                            </span>
+                        </td>
+                        <td>@g.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td class="amount-cell" style="text-align:right;">$@g.Monto.ToString("N2")</td>
+                        <td style="text-align:center;white-space:nowrap;">
+                            <a asp-action="Details" asp-route-id="@g.Id" class="action-btn action-btn-view" title="Ver detalle">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@g.Id" class="action-btn action-btn-edit" title="Editar">
+                                <i class="fas fa-pen"></i>
+                            </a>
+                            <button type="button" class="action-btn action-btn-delete" title="Eliminar"
+                                    onclick="showDeleteModal(@g.Id, '@g.Descripcion.Replace("'", "\\'")')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <!-- Total -->
+        <div class="total-bar">
+            <span class="total-label">Total filtrado</span>
+            <span class="total-amount">$@Model.TotalFiltrado.ToString("N2")</span>
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalPaginas > 1)
+        {
+            <div class="pagination-wrapper">
+                @if (Model.TienePaginaAnterior)
+                {
+                    <a asp-action="Index" asp-route-pagina="@(Model.Pagina - 1)"
+                       asp-route-buscarTexto="@Model.BuscarTexto" asp-route-categoriaId="@Model.CategoriaId"
+                       asp-route-fechaDesde="@Model.FechaDesde?.ToString("yyyy-MM-dd")"
+                       asp-route-fechaHasta="@Model.FechaHasta?.ToString("yyyy-MM-dd")"
+                       asp-route-ordenarPor="@Model.OrdenarPor"
+                       class="page-btn"><i class="fas fa-chevron-left"></i></a>
+                }
+
+                @for (int p = 1; p <= Model.TotalPaginas; p++)
+                {
+                    <a asp-action="Index" asp-route-pagina="@p"
+                       asp-route-buscarTexto="@Model.BuscarTexto" asp-route-categoriaId="@Model.CategoriaId"
+                       asp-route-fechaDesde="@Model.FechaDesde?.ToString("yyyy-MM-dd")"
+                       asp-route-fechaHasta="@Model.FechaHasta?.ToString("yyyy-MM-dd")"
+                       asp-route-ordenarPor="@Model.OrdenarPor"
+                       class="page-btn @(p == Model.Pagina ? "active" : "")">@p</a>
+                }
+
+                @if (Model.TienePaginaSiguiente)
+                {
+                    <a asp-action="Index" asp-route-pagina="@(Model.Pagina + 1)"
+                       asp-route-buscarTexto="@Model.BuscarTexto" asp-route-categoriaId="@Model.CategoriaId"
+                       asp-route-fechaDesde="@Model.FechaDesde?.ToString("yyyy-MM-dd")"
+                       asp-route-fechaHasta="@Model.FechaHasta?.ToString("yyyy-MM-dd")"
+                       asp-route-ordenarPor="@Model.OrdenarPor"
+                       class="page-btn"><i class="fas fa-chevron-right"></i></a>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <div class="empty-state-title">No se encontraron gastos</div>
+            <div class="empty-state-text">Intenta ajustar los filtros o agrega un nuevo gasto</div>
+            <a asp-action="Create" class="btn-add-expense">
+                <i class="fas fa-plus"></i> Nuevo Gasto
+            </a>
+        </div>
+    }
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+        <h3><i class="fas fa-exclamation-triangle" style="color:var(--warning);"></i> Confirmar Eliminación</h3>
+        <p>¿Estás seguro de eliminar "<span id="deleteItemName"></span>"? Esta acción no se puede deshacer.</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="hideDeleteModal()">Cancelar</button>
+            <form method="post" id="deleteForm" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-danger">
+                    <i class="fas fa-trash"></i> Eliminar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function showDeleteModal(id, name) {
+        document.getElementById('deleteItemName').textContent = name;
+        document.getElementById('deleteForm').action = '/Gastos/Delete/' + id;
+        document.getElementById('deleteModal').classList.add('show');
+    }
+    function hideDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('show');
+    }
+    document.getElementById('deleteModal').addEventListener('click', function(e) {
+        if (e.target === this) hideDeleteModal();
+    });
+</script>
+}
